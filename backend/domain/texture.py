@@ -22,3 +22,22 @@ def patches(grid):
         "dark_column_fraction": round(float((darkness > 0.30).mean(axis=0).max()), 6),
         "patch_deviation": round(float(gray.std()), 6),
     }
+
+
+def grain_direction(metrics: dict) -> str:
+    """Direction of the dominant stripe structure in the fixed scan frame.
+
+    A horizontal (transverse) strip is a dark band running across columns: it
+    maximises ``dark_row_fraction`` and the row-to-row gradient.  Rotating the
+    pad (or the captured grid) by 90 degrees swaps the two axes.  Grids without
+    a decisive band (clear or spot-only textures) report ``none``.
+    """
+    dark_row = float(metrics["dark_row_fraction"])
+    dark_column = float(metrics["dark_column_fraction"])
+    if max(dark_row, dark_column) >= 0.5 and abs(dark_row - dark_column) > 1e-9:
+        return "horizontal" if dark_row > dark_column else "vertical"
+    row_gradient = float(metrics["row_gradients"])
+    column_gradient = float(metrics["column_gradients"])
+    if max(row_gradient, column_gradient) >= 0.10 and abs(row_gradient - column_gradient) > 1e-9:
+        return "horizontal" if row_gradient > column_gradient else "vertical"
+    return "none"
